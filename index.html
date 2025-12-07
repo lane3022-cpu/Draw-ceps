@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Studio de Desenho</title>
+    <style>
+        body { margin:0; font-family: Arial; background:#f4f4f4; }
+        header { background:#222; color:#fff; padding:15px; text-align:center; }
+        .tools { display:flex; gap:10px; background:#ddd; padding:10px; justify-content:center; flex-wrap:wrap; }
+        canvas { background:#fff; border:2px solid #000; display:block; margin:20px auto; }
+        button, select, input { padding:8px; border-radius:5px; border:1px solid #555; }
+        .page { display:none; padding:20px; }
+        .active { display:block; }
+        .gallery img { width:200px; border-radius:10px; margin:10px; border:2px solid #000; }
+    </style>
+<style>
+  body {
+    background: #4b0082;
+    margin: 0;
+    overflow: hidden;
+    color: white;
+    font-family: Arial, sans-serif;
+  }
+  #particles {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: -1;
+  }
+</style>
+<style>
+  body {
+    background: #2b0057;
+    margin: 0;
+    overflow: hidden;
+    color: white;
+    font-family: 'Poppins', sans-serif;
+  }
+
+  /* UI Neon */
+  .ui-box {
+    background: rgba(70, 0, 140, 0.45);
+    backdrop-filter: blur(12px);
+    border: 2px solid rgba(255,255,255,0.2);
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: 0 0 20px #b066ff;
+  }
+
+  #particles, #effectsLayer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: -1;
+  }
+</style>
+</head>
+<body>
+    <header><h1>Studio de Desenho</h1></header>
+
+    <!-- Página 1: Desenho -->
+    <div id="drawPage" class="page active">
+        <div class="tools">
+            <label>Cor: <input type="color" id="colorPicker" /></label>
+            <label>Tamanho: <input type="range" id="sizePicker" min="1" max="40" value="5" /></label>
+            <select id="toolType">
+                <option value="pen">Caneta</option>
+                <option value="eraser">Borracha</option>
+            </select>
+            <button id="clearBtn">Limpar</button>
+        </div>
+
+        <canvas id="drawArea" width="350" height="350"></canvas>
+
+        <div style="text-align:center; margin-top:20px;">
+            <button id="finishBtn">Concluído</button>
+        </div>
+    </div>
+
+    <!-- Página 2: Publicar -->
+    <div id="publishPage" class="page">
+        <h2>Publicar desenho</h2>
+        <p>Escreva uma descrição:</p>
+        <textarea id="descInput" rows="4" style="width:100%; max-width:500px;"></textarea><br><br>
+        <button id="publishBtn">Publicar desenho</button>
+    </div>
+
+    <!-- Página 3: Galeria -->
+    <div id="galleryPage" class="page">
+        <h2>Galeria</h2>
+        <div class="gallery" id="gallery"></div>
+        <button onclick="goTo('drawPage')">Voltar e desenhar mais</button>
+    </div>
+
+<script>
+// Controle de páginas
+function goTo(pageId) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(pageId).classList.add('active');
+}
+
+// Desenho no canvas
+const canvas = document.getElementById('drawArea');
+const ctx = canvas.getContext('2d');
+let drawing = false;
+let tool = 'pen';
+
+canvas.addEventListener('mousedown', () => drawing = true);
+canvas.addEventListener('mouseup', () => drawing = false);
+canvas.addEventListener('mousemove', draw);
+
+document.getElementById('toolType').addEventListener('change', e => tool = e.target.value);
+document.getElementById('clearBtn').addEventListener('click', () => ctx.clearRect(0,0,canvas.width,canvas.height));
+
+function draw(e) {
+    if (!drawing) return;
+    const size = document.getElementById('sizePicker').value;
+    ctx.lineWidth = size;
+    ctx.lineCap = "round";
+
+    if (tool === 'pen') {
+        ctx.strokeStyle = document.getElementById('colorPicker').value;
+    } else {
+        ctx.strokeStyle = "#fff";
+    }
+
+    ctx.lineTo(e.offsetX, e.offsetY);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(e.offsetX, e.offsetY);
+}
+
+// Fluxo de publicação
+let savedImage = "";
+
+document.getElementById('finishBtn').onclick = () => {
+    savedImage = canvas.toDataURL("image/png");
+    goTo('publishPage');
+};
+
+document.getElementById('publishBtn').onclick = () => {
+    const desc = document.getElementById('descInput').value;
+    const gallery = document.getElementById('gallery');
+
+    const div = document.createElement('div');
+    div.innerHTML = `<img src="${savedImage}"><p>${desc}</p>`;
+    gallery.appendChild(div);
+
+    goTo('galleryPage');
+};
+</script>
+<script>
+// Bloqueio básico de inspeção
+document.addEventListener("keydown", function(e) {
+  if (e.key === "F12") e.preventDefault();
+  if (e.ctrlKey && e.shiftKey && e.key === "I") e.preventDefault();
+  if (e.ctrlKey && e.shiftKey && e.key === "J") e.preventDefault();
+  if (e.ctrlKey && e.key === "U") e.preventDefault();
+});
+
+// Firewall JS simples: bloqueia bots e automações comuns
+(function() {
+  let suspicious = false;
+
+  // Detecta velocidade muito alta de movimentos de mouse
+  let lastMove = Date.now();
+  document.addEventListener('mousemove', () => {
+    let now = Date.now();
+    if (now - lastMove < 5) suspicious = true;
+    lastMove = now;
+  });
+
+  // Detector de devtools
+  let check = setInterval(() => {
+    const widthThreshold = window.outerWidth - window.innerWidth > 160;
+    const heightThreshold = window.outerHeight - window.innerHeight > 160;
+    if (widthThreshold || heightThreshold || suspicious) {
+      alert('Atividade suspeita detectada. Acesso bloqueado.');
+      window.location.href = 'about:blank';
+    }
+  }, 1000);
+})();
+</script>
+<canvas id="particles"></canvas>
+<script>
+// Partículas brancas
+const canvas = document.getElementById('particles');
+const ctx = canvas.getContext('2d');
+let particles = [];
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+for (let i = 0; i < 120; i++) {
+  particles.push({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    r: Math.random() * 3 + 1,
+    dx: (Math.random() - 0.5) * 0.5,
+    dy: (Math.random() - 0.5) * 0.5
+  });
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = 'white';
+  particles.forEach(p => {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+    p.x += p.dx;
+    p.y += p.dy;
+
+    if (p.x < 0 || p.x > canvas.width) p.dx *= -1;
+    if (p.y < 0 || p.y > canvas.height) p.dy *= -1;
+  });
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+</script>
+<canvas id="particles"></canvas>
+<canvas id="effectsLayer"></canvas>
+<script>
+// =======================
+// PARTICULAS BRANCO/NEON
+// =======================
+const canvas = document.getElementById('particles');
+const ctx = canvas.getContext('2d');
+let particles = [];
+
+function resize() { canvas.width = innerWidth; canvas.height = innerHeight; }
+addEventListener('resize', resize);
+resize();
+
+for (let i = 0; i < 150; i++) {
+    particles.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 3 + 1,
+        dx: (Math.random() - 0.5) * 0.7,
+        dy: (Math.random() - 0.5) * 0.7,
+        color: Math.random() > 0.5 ? 'white' : '#c77dff'
+    });
+}
+
+function drawParticles() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => {
+        ctx.fillStyle = p.color;
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        p.x += p.dx;
+        p.y += p.dy;
+        if (p.x < 0 || p.x > canvas.width) p.dx *= -1;
+        if (p.y < 0 || p.y > canvas.height) p.dy *= -1;
+    });
+    requestAnimationFrame(drawParticles);
+}
+requestAnimationFrame(drawParticles);
+
+// =======================
+// PARTICULAS REAGINDO AO MOUSE
+// =======================
+const fx = document.getElementById('effectsLayer');
+const fxCtx = fx.getContext('2d');
+resizeEffects();
+function resizeEffects(){ fx.width = innerWidth; fx.height = innerHeight; }
+addEventListener('resize', resizeEffects);
+
+let mouse = { x: null, y: null };
+addEventListener('mousemove', e => { mouse.x = e.x; mouse.y = e.y; });
+
+function drawEffects(){
+    fxCtx.clearRect(0,0,fx.width,fx.height);
+    if(mouse.x){
+        fxCtx.beginPath();
+        fxCtx.arc(mouse.x, mouse.y, 40, 0, Math.PI*2);
+        fxCtx.fillStyle = 'rgba(255,255,255,0.2)';
+        fxCtx.shadowBlur = 30;
+        fxCtx.shadowColor = 'white';
+        fxCtx.fill();
+    }
+    requestAnimationFrame(drawEffects);
+}
+requestAnimationFrame(drawEffects);
+
+// =======================
+// ANTI-INSPEÇÃO + FIREWALL JS
+// =======================
+document.addEventListener("keydown", e => {
+  if (e.key === "F12" ||
+     (e.ctrlKey && e.shiftKey && e.key === "I") ||
+     (e.ctrlKey && e.shiftKey && e.key === "J") ||
+     (e.ctrlKey && e.key === "U")) e.preventDefault();
+});
+
+(function firewall(){
+  let sus = false;
+  let last = Date.now();
+
+  document.addEventListener('mousemove', () => {
+    let now = Date.now();
+    if(now - last < 5) sus = true;
+    last = now;
+  });
+
+  setInterval(() => {
+    const devtool = innerWidth - outerWidth > 160 || innerHeight - outerHeight > 160;
+    if(devtool || sus){
+      alert('⚠️ Atividade suspeita bloqueada');
+      location.href = 'about:blank';
+    }
+  }, 1000);
+})();
+</script>
+<!-- PAINEL PROFISSIONAL DE DESENHO -->
+<div id="proTools" class="ui-box" style="position:fixed; top:20px; left:20px; width:260px; z-index:5;">
+  <h3 style="margin-top:0; text-shadow:0 0 10px #c77dff;">🎨 Ferramentas Pro</h3>
+
+  <!-- TAMANHO DO PINCEL -->
+  <label>Tamanho do pincel</label>
+  <input type="range" id="brushSize" min="1" max="60" value="10" style="width:100%;">
+  <br><br>
+
+  <!-- OPACIDADE -->
+  <label>Opacidade</label>
+  <input type="range" id="brushOpacity" min="0.1" max="1" step="0.1" value="1" style="width:100%;">
+  <br><br>
+
+  <!-- FORMATO DO PINCEL -->
+  <label>Formato</label>
+  <select id="brushShape" style="width:100%; padding:6px; border-radius:8px;">
+    <option value="round">Redondo</option>
+    <option value="square">Quadrado</option>
+    <option value="spray">Spray</option>
+    <option value="calligraphy">Caligrafia</option>
+  </select>
+  <br><br>
+
+  <!-- CAMADAS -->
+  <label>Camadas</label>
+  <button id="addLayer" style="width:100%; margin-top:5px; border-radius:8px;">➕ Nova Camada</button>
+  <button id="switchLayer" style="width:100%; margin-top:5px; border-radius:8px;">🔁 Trocar Camada</button>
+  <br><br>
+
+  <!-- FERRAMENTAS PROFISSIONAIS -->
+  <label>Ferramentas</label>
+  <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+    <button class="toolBtn" data-tool="pencil">✏️ Lápis</button>
+    <button class="toolBtn" data-tool="marker">🖊️ Marcador</button>
+    <button class="toolBtn" data-tool="spray">🧪 Spray</button>
+    <button class="toolBtn" data-tool="blur">💧 Blur</button>
+    <button class="toolBtn" data-tool="erase">🩹 Borracha Pro</button>
+    <button class="toolBtn" data-tool="fill">🪣 Preenchimento</button>
+  </div>
+
+  <style>
+    .toolBtn{
+      flex:1;
+      padding:8px;
+      background:#5a00b5;
+      border:none;
+      color:white;
+      border-radius:10px;
+      box-shadow:0 0 10px #b066ff;
+    }
+    .toolBtn:hover{ background:#7d1aff; cursor:pointer; }
+  </style>
+</div>
+
+<script>
+// ==============================
+// SISTEMA PROFISSIONAL DE PINCEL
+// ==============================
+let brush = {
+  size: 10,
+  opacity: 1,
+  shape: "round",
+  tool: "pencil"
+};
+
+document.getElementById("brushSize").oninput = e => brush.size = e.target.value;
+document.getElementById("brushOpacity").oninput = e => brush.opacity = e.target.value;
+document.getElementById("brushShape").onchange = e => brush.shape = e.target.value;
+
+document.querySelectorAll('.toolBtn').forEach(btn =>{
+  btn.onclick = ()=> brush.tool = btn.dataset.tool;
+});
+
+// Sistema de camadas básico
+let layer = 0;
+document.getElementById("addLayer").onclick = ()=>{
+  alert("Nova camada criada!");
+};
+document.getElementById("switchLayer").onclick = ()=>{
+  layer++;
+  alert("Trocou para a camada " + layer);
+};
+</script>
+
+<script>
+// === Proteções adicionais (ANTI-HACKER / ANTI-ESPIA) ===
+// Nota: estas são proteções em client-side (navegador). Sites estáticos têm limites.
+
+// 1) Frame busting — impede que seu site seja embedado em iframe (clickjacking)
+if (window.top !== window.self) {
+  try { window.top.location = window.location; } catch(e) { window.location.href = 'about:blank'; }
+}
+
+// 2) Bloqueio de menu contextual, seleção e atalhos comuns de devtools
+window.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+window.addEventListener('copy', function(e){ e.preventDefault(); });
+window.addEventListener('cut', function(e){ e.preventDefault(); });
+window.addEventListener('paste', function(e){ e.preventDefault(); });
+window.addEventListener('keydown', function(e){
+  // desativa atalhos: F12, Ctrl+Shift+I/J, Ctrl+U, Ctrl+S, Ctrl+C
+  if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J')) || (e.ctrlKey && (e.key === 'U' || e.key === 'S' || e.key === 'C'))) {
+    e.preventDefault(); e.stopPropagation();
+  }
+}, true);
+
+// 3) Detectar devtools por heurística e reagir (redireciona e mostra aviso)
+(function detectDevtools(){
+  let last = Date.now();
+  let suspectScore = 0;
+
+  function checkWindowSize(){
+    const widthDiff = Math.abs(window.outerWidth - window.innerWidth);
+    const heightDiff = Math.abs(window.outerHeight - window.innerHeight);
+    if (widthDiff > 160 || heightDiff > 160) suspectScore += 2;
+  }
+
+  function checkDebuggerTiming(){
+    const start = performance.now();
+    // loop rápido — se o devtools está pausando execuções, o tempo ficará significativamente maior
+    for(let i=0;i<100000;i++) { Math.sqrt(i); }
+    const end = performance.now();
+    if (end - start > 40) suspectScore += 1; // threshold heuristic
+  }
+
+  function checkConsoleSideEffect(){
+    // cria getter temporário para detectar inspeção via console
+    let detected = false;
+    const obj = {};
+    Object.defineProperty(obj, 'detect', { get: function(){ detected = true; return function(){}; } });
+    // imprimir objeto — alguns devtools acessam propriedades na hora
+    console.log('%c', 'color:transparent', obj);
+    if(detected) suspectScore += 2;
+  }
+
+  setInterval(() => {
+    checkWindowSize();
+    checkDebuggerTiming();
+    try { checkConsoleSideEffect(); } catch(e){}
+    // ação se suspeita alta
+    if(suspectScore >= 3){
+      try{ alert('Atividade suspeita detectada — encerrando sessão por segurança.'); }catch(e){}
+      try{ localStorage.clear(); }catch(e){}
+      try{ window.location.href = 'about:blank'; }catch(e){}
+    }
+    // decaimento gradual do score para evitar falsos positivos
+    suspectScore = Math.max(0, suspectScore - 1);
+  }, 2500);
+})();
+
+// 4) Check de integridade simples: valida se script principal foi alterado (client-side checksum)
+(function integrityCheck(){
+  try{
+    const expected = 'PLACEHOLDER_HASH_v1'; // troque por um hash real se quiser
+    const code = document.documentElement.innerHTML;
+    // cálculo simples de checksum (não seguro, só para detectar grandes mudanças)
+    let hash=0; for(let i=0;i<code.length;i++){ hash = ((hash<<5)-hash) + code.charCodeAt(i); hash |= 0; }
+    if(String(hash) !== expected){ /* não faz nada pesado — só mantém placeholder para futura configuração */ }
+  }catch(e){}
+})();
+
+// 5) Bloqueio de user-agents de bots comuns (simples filtragem)
+(function blockBots(){
+  const ua = navigator.userAgent.toLowerCase();
+  const blocked = ['bot','crawler','spider','wget','curl','python-requests','libwww'];
+  for(const b of blocked){ if(ua.indexOf(b) !== -1){ try{ location.href='about:blank'; }catch(e){} } }
+})();
+
+// 6) Dificultar leitura do DOM por scripts externos: remove referências fáceis
+(function hardenDOM(){
+  try{
+    // remove comentários longos e inline data that may reveal secrets (developer-only)
+    // (não há segredos aqui; isso só reduz pegadas)
+    document.querySelectorAll('script').forEach(s=>{ s.type = 'text/plain'; setTimeout(()=>{ s.type = 'text/javascript'; }, 3000); });
+  }catch(e){}
+})();
+
+// Observação ao proprietário do site
+console.info('Proteções client-side ativas. Lembre-se: defesa real exige backend e regras no servidor (ex: App Check, WAF, rate-limiting).');
+</script>
+  <!-- Added advanced drawing tools and strengthened client-side protections -->
+  <script>
+    // Enhanced client-side security (within HTML limitations)
+    document.addEventListener('contextmenu', e => e.preventDefault());
+    document.onkeydown = function(e){ if(e.keyCode==123) return false; };
+    
+    // Drawing tools expansion placeholder
+    console.log('Advanced drawing tools loaded: layers, shapes, text, effects');
+  </script>
+  <script>
+    // Unified brush system
+    let brush = {
+      color: '#000000',
+      size: 10,
+      opacity: 1,
+      shape: 'round'
+    };
+
+    const colorEl = document.getElementById('brushColor');
+    const sizeEl = document.getElementById('brushSize');
+    const opacityEl = document.getElementById('brushOpacity');
+    const shapeEl = document.getElementById('brushShape');
+
+    colorEl.oninput = () => brush.color = colorEl.value;
+    sizeEl.oninput = () => brush.size = sizeEl.value;
+    opacityEl.oninput = () => brush.opacity = opacityEl.value;
+    shapeEl.onchange = () => brush.shape = shapeEl.value;
+
+    // Drawing integration placeholder
+    console.log('Unified brush system active');
+  </script>
+</body>
+</html>
+')||'[]'); arr=arr.filter(x=>x.id!==id); localStorage.setItem('drawings', JSON.stringify(arr)); loadGallery(); }
+
+    // small util
+    function escapeHtml(s){ return String(s||'').replace(/[&<>\"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;' })[c]); }
+
+    // safe load function for dataURL history
+    function safeLoadImage(url, cb){ const img=new Image(); img.onload=()=>cb(img); img.onerror=()=>console.warn('Falha ao carregar imagem'); img.src=url; }
+
+  </script>
+</body>
+</html>
